@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garden Resort Admin Control Panel</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen">
+
+  <!-- LOGIN MODAL -->
+  <div id="login-modal" class="fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+      <div class="text-center mb-6">
+        <div id="login-logo-box" class="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-3 text-emerald-600 overflow-hidden border">
+          <i class="fa-solid fa-tree text-3xl"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-800">Garden Resort Admin</h2>
+        <p class="text-sm text-gray-500 mt-1">Sign in to manage your resort content</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Worker API URL</label>
+          <input type="url" id="api-url-input" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="https://garden.manoj-prashad-bhatta.workers.dev">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Username</label>
+          <input type="text" id="admin-username" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="garden">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Password</label>
+          <input type="password" id="admin-password" required class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="••••••••">
+        </div>
+        <button type="submit" id="login-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-lg transition duration-200 shadow-md">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="dashboard" class="hidden min-h-screen flex flex-col">
+    <!-- NAVBAR -->
+    <header class="bg-emerald-900 text-white shadow-lg sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+          <div id="nav-logo-box" class="w-9 h-9 bg-emerald-800 rounded-lg flex items-center justify-center overflow-hidden border border-emerald-700">
+            <i class="fa-solid fa-tree text-emerald-300 text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-wide">Garden Resort Control Panel</h1>
+            <p id="active-api-display" class="text-xs text-emerald-300 truncate max-w-xs"></p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="changeApiUrl()" class="bg-emerald-800 hover:bg-emerald-700 text-xs px-3 py-2 rounded-lg font-medium transition" title="Change Worker Endpoint">
+            <i class="fa-solid fa-gear mr-1"></i> API Settings
+          </button>
+          <button onclick="refreshData()" class="bg-emerald-800 hover:bg-emerald-700 text-xs px-3 py-2 rounded-lg font-medium transition">
+            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+          </button>
+          <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 text-xs px-3 py-2 rounded-lg font-medium transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+      <!-- TABS NAV -->
+      <div class="flex space-x-2 border-b border-gray-300 mb-6 overflow-x-auto pb-1">
+        <button onclick="switchTab('branding')" id="tab-btn-branding" class="tab-btn active border-b-2 border-emerald-600 px-4 py-2.5 font-semibold text-emerald-600 flex items-center gap-2 text-sm">
+          <i class="fa-solid fa-palette"></i> Logo & Homepage Theme
+        </button>
+        <button onclick="switchTab('amenities')" id="tab-btn-amenities" class="tab-btn border-b-2 border-transparent px-4 py-2.5 font-semibold text-gray-500 hover:text-emerald-600 flex items-center gap-2 text-sm">
+          <i class="fa-solid fa-hotel"></i> Amenities
+        </button>
+        <button onclick="switchTab('attractions')" id="tab-btn-attractions" class="tab-btn border-b-2 border-transparent px-4 py-2.5 font-semibold text-gray-500 hover:text-emerald-600 flex items-center gap-2 text-sm">
+          <i class="fa-solid fa-map-location-dot"></i> Attractions
+        </button>
+        <button onclick="switchTab('media')" id="tab-btn-media" class="tab-btn border-b-2 border-transparent px-4 py-2.5 font-semibold text-gray-500 hover:text-emerald-600 flex items-center gap-2 text-sm">
+          <i class="fa-solid fa-photo-film"></i> Media Gallery
+        </button>
+        <button onclick="switchTab('contacts')" id="tab-btn-contacts" class="tab-btn border-b-2 border-transparent px-4 py-2.5 font-semibold text-gray-500 hover:text-emerald-600 flex items-center gap-2 text-sm">
+          <i class="fa-solid fa-share-nodes"></i> Contact & Social Links
+        </button>
+      </div>
+
+      <!-- TAB 1: BRANDING & LOGO & THEME -->
+      <section id="tab-branding" class="tab-content">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
+          <div class="border-b pb-3 flex justify-between items-center">
+            <div>
+              <h3 class="text-lg font-bold text-gray-800">Logo & Homepage Theme Settings</h3>
+              <p class="text-xs text-gray-500">Upload your resort logo and customize the color aesthetic of your public site.</p>
+            </div>
+          </div>
+
+          <form id="branding-form" onsubmit="saveBranding(event)" class="space-y-6">
+            
+            <!-- LOGO UPLOAD SECTION -->
+            <div class="p-5 bg-emerald-50/60 rounded-xl border border-emerald-100">
+              <label class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-3">Resort Logo File</label>
+              <div class="flex items-center gap-5">
+                <div id="logo-preview-box" class="w-24 h-24 bg-white border-2 border-dashed border-emerald-300 rounded-2xl flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                  <i id="logo-placeholder-icon" class="fa-solid fa-tree text-4xl text-emerald-600"></i>
+                  <img id="logo-preview-img" class="w-full h-full object-contain p-2 hidden">
+                </div>
+                <div class="space-y-2">
+                  <input type="file" id="site_logo_file" accept="image/*" onchange="previewLogoFile(this)" class="block w-full text-xs text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+                  <p class="text-xs text-gray-500">Upload high-res PNG, SVG, or JPG image file from your computer.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- HOMEPAGE THEME CUSTOMIZATION -->
+            <div class="space-y-4">
+              <h4 class="text-sm font-bold text-gray-800 uppercase tracking-wider border-b pb-1">Homepage Theme Selection</h4>
+              
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Preset Options -->
+                <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer hover:border-emerald-500 transition has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/30">
+                  <input type="radio" name="theme_preset" value="emerald" checked onchange="applyThemePreset('emerald')" class="sr-only">
+                  <span class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-sm text-gray-800">Nature Emerald</span>
+                    <span class="w-4 h-4 rounded-full bg-emerald-600 inline-block"></span>
+                  </span>
+                  <span class="text-xs text-gray-500">Fresh resort green palette with rich botanical vibes.</span>
+                </label>
+
+                <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer hover:border-blue-500 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30">
+                  <input type="radio" name="theme_preset" value="ocean" onchange="applyThemePreset('ocean')" class="sr-only">
+                  <span class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-sm text-gray-800">Ocean Breeze</span>
+                    <span class="w-4 h-4 rounded-full bg-cyan-600 inline-block"></span>
+                  </span>
+                  <span class="text-xs text-gray-500">Cool cyan and deep navy coastal aesthetics.</span>
+                </label>
+
+                <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer hover:border-amber-500 transition has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50/30">
+                  <input type="radio" name="theme_preset" value="sunset" onchange="applyThemePreset('sunset')" class="sr-only">
+                  <span class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-sm text-gray-800">Sunset Warmth</span>
+                    <span class="w-4 h-4 rounded-full bg-amber-600 inline-block"></span>
+                  </span>
+                  <span class="text-xs text-gray-500">Warm terracotta and golden hour resort tones.</span>
+                </label>
+              </div>
+
+              <!-- Primary Theme Color & Navbar Style -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Primary Theme Accent Color</label>
+                  <div class="flex gap-2 items-center">
+                    <input type="color" id="theme_primary_color" value="#059669" class="h-10 w-14 p-1 rounded border border-gray-300 cursor-pointer">
+                    <input type="text" id="theme_color_code" value="#059669" readonly class="px-3 py-2 border rounded-lg text-sm bg-gray-50 text-gray-600 font-mono w-full">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Navbar Style Preference</label>
+                  <select id="theme_navbar_style" class="w-full px-4 py-2 border rounded-lg text-sm bg-white">
+                    <option value="dark">Dark Solid Navbar</option>
+                    <option value="glass">Glassmorphism / Semi-Transparent</option>
+                    <option value="light">Minimal Light Navbar</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" id="save-branding-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-3 rounded-xl text-sm transition flex items-center gap-2 shadow-md">
+              <i class="fa-solid fa-floppy-disk"></i> Save Logo & Theme Settings
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: AMENITIES -->
+      <section id="tab-amenities" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-fit">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Add Amenity</h3>
+            <form onsubmit="addAmenity(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Name</label>
+                <input type="text" id="amenity-name" required placeholder="e.g. Swimming Pool" class="w-full px-4 py-2 border rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Category</label>
+                <input type="text" id="amenity-category" placeholder="PRIVILEGE, RECREATION, etc." class="w-full px-4 py-2 border rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">FontAwesome Icon Class</label>
+                <input type="text" id="amenity-icon" placeholder="fa-person-swimming" class="w-full px-4 py-2 border rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Description</label>
+                <textarea id="amenity-description" rows="2" class="w-full px-4 py-2 border rounded-lg text-sm"></textarea>
+              </div>
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm">
+                <i class="fa-solid fa-plus mr-1"></i> Save Amenity
+              </button>
+            </form>
+          </div>
+          <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Existing Amenities</h3>
+            <div id="amenities-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ATTRACTIONS -->
+      <section id="tab-attractions" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-fit">
+            <h3 id="attraction-form-title" class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Add Attraction</h3>
+            <form onsubmit="saveAttraction(event)" class="space-y-3">
+              <input type="hidden" id="attraction-id">
+              <input type="hidden" id="attraction-existing-image">
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Title</label>
+                <input type="text" id="attraction-title" required class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Slug</label>
+                <input type="text" id="attraction-slug" placeholder="e.g. lakeside-view" class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Short Teaser</label>
+                <input type="text" id="attraction-teaser" class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Attraction Image File</label>
+                <div class="flex items-center gap-3">
+                  <div id="attraction-img-preview-box" class="w-12 h-12 border rounded-lg bg-gray-50 flex items-center justify-center overflow-hidden shrink-0">
+                    <i id="attraction-img-placeholder" class="fa-solid fa-image text-gray-400"></i>
+                    <img id="attraction-img-preview" class="w-full h-full object-cover hidden">
+                  </div>
+                  <input type="file" id="attraction-image-file" accept="image/*" onchange="previewAttractionImage(this)" class="w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200 cursor-pointer">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Full Description</label>
+                <textarea id="attraction-description" rows="3" class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" id="save-attraction-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                  Save Attraction
+                </button>
+                <button type="button" onclick="resetAttractionForm()" class="bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold px-4 py-2 rounded-lg text-sm transition">
+                  Reset
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Current Attractions</h3>
+            <div id="attractions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MEDIA GALLERY -->
+      <section id="tab-media" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-2"></i>Upload Image to R2</h3>
+            <form onsubmit="uploadMediaImage(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Image File (From Computer)</label>
+                <input type="file" id="media-file" required accept="image/*" class="w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200 cursor-pointer">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Caption</label>
+                <input type="text" id="media-caption" class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="media-hero" class="rounded text-emerald-600">
+                <label for="media-hero" class="text-xs font-medium text-gray-700">Set as Hero Media</label>
+              </div>
+              <button type="submit" id="upload-media-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                Upload Image to Cloudflare R2
+              </button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2"><i class="fa-brands fa-youtube text-red-600 mr-2"></i>Embed YouTube Video</h3>
+            <form onsubmit="addYouTubeVideo(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">YouTube Embed / Watch URL</label>
+                <input type="url" id="video-url" required placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Caption</label>
+                <input type="text" id="video-caption" class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="checkbox" id="video-hero" class="rounded text-emerald-600">
+                <label for="video-hero" class="text-xs font-medium text-gray-700">Set as Hero Video</label>
+              </div>
+              <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                Add YouTube Video
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Media Library</h3>
+          <div id="media-list" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CONTACT & SOCIAL LINKS -->
+      <section id="tab-contacts" class="tab-content hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- ADD CONTACT FORM WITH PLATFORM SELECTOR -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-fit space-y-4">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-2 flex items-center justify-between">
+              <span>Add Action / Social Link</span>
+            </h3>
+
+            <form onsubmit="addContactLink(event)" class="space-y-4">
+              <!-- PLATFORM SELECTOR -->
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">1. Select Platform Type</label>
+                <select id="contact-platform" onchange="handlePlatformChange(this.value)" class="w-full px-3 py-2 border border-emerald-300 rounded-lg text-sm bg-emerald-50/50 font-medium focus:ring-2 focus:ring-emerald-500">
+                  <option value="whatsapp">WhatsApp (Direct Chat API)</option>
+                  <option value="phone">Direct Call (tel: Link)</option>
+                  <option value="telegram">Telegram (t.me Link)</option>
+                  <option value="facebook">Facebook Page / Profile</option>
+                  <option value="youtube">YouTube Channel</option>
+                  <option value="tiktok">TikTok Profile</option>
+                  <option value="email">Direct Email (mailto: Link)</option>
+                  <option value="custom">Custom / Other Action</option>
+                </select>
+              </div>
+
+              <!-- LINK TITLE -->
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">2. Button Title / Label</label>
+                <input type="text" id="contact-title" required placeholder="e.g. Chat on WhatsApp" class="w-full px-3 py-2 border rounded-lg text-sm">
+              </div>
+
+              <!-- DYNAMIC ACTION URL / VALUE -->
+              <div>
+                <label id="contact-url-label" class="block text-xs font-semibold text-gray-700 uppercase mb-1">3. Phone Number / Handle / Target</label>
+                <input type="text" id="contact-url-input" required placeholder="e.g. +9779800000000" class="w-full px-3 py-2 border rounded-lg text-sm font-mono text-xs">
+                <p id="contact-url-hint" class="text-[11px] text-emerald-600 mt-1">Automatically converts into standard WhatsApp click-to-chat API.</p>
+              </div>
+
+              <!-- ADVANCED CUSTOMIZATION (AUTO POPULATED) -->
+              <div class="grid grid-cols-2 gap-3 pt-2 border-t">
+                <div>
+                  <label class="block text-[11px] font-semibold text-gray-600 uppercase mb-1">Icon Class</label>
+                  <input type="text" id="contact-icon" required class="w-full px-2 py-1.5 border rounded text-xs font-mono">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-gray-600 uppercase mb-1">Badge Tailwind BG</label>
+                  <input type="text" id="contact-bg" required class="w-full px-2 py-1.5 border rounded text-xs font-mono">
+                </div>
+              </div>
+
+              <!-- LIVE BUTTON PREVIEW -->
+              <div class="pt-2">
+                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Website Button Preview</label>
+                <div id="contact-preview-btn" class="flex items-center justify-between p-3 rounded-xl text-white bg-green-600 shadow-sm transition">
+                  <div class="flex items-center gap-3">
+                    <i id="preview-icon" class="fa-brands fa-whatsapp text-xl"></i>
+                    <span id="preview-title" class="font-bold text-sm">Chat on WhatsApp</span>
+                  </div>
+                  <i class="fa-solid fa-arrow-right text-xs opacity-75"></i>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow-sm">
+                <i class="fa-solid fa-plus mr-1"></i> Add Contact Action
+              </button>
+            </form>
+          </div>
+
+          <!-- ACTIVE CONTACTS DISPLAY LIST -->
+          <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Active Contact & Social Buttons</h3>
+            <div id="contacts-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const DEFAULT_WORKER = "https://garden.manoj-prashad-bhatta.workers.dev";
+    
+    // PLATFORM PRESET CONFIGURATIONS
+    const PLATFORM_PRESETS = {
+      whatsapp: {
+        title: "Chat on WhatsApp",
+        placeholder: "e.g. +9779800000000 or 9800000000",
+        hint: "Input phone number with country code. Auto-converts to https://wa.me/ API.",
+        icon: "fa-brands fa-whatsapp",
+        bg: "bg-green-600",
+        format: (val) => {
+          const clean = val.replace(/[^\d]/g, '');
+          return `https://wa.me/${clean}`;
+        }
+      },
+      phone: {
+        title: "Call Us Direct",
+        placeholder: "e.g. +9779800000000",
+        hint: "Creates a direct smartphone dialing tel: link.",
+        icon: "fa-solid fa-phone",
+        bg: "bg-emerald-600",
+        format: (val) => `tel:${val.replace(/\s+/g, '')}`
+      },
+      telegram: {
+        title: "Join Telegram",
+        placeholder: "e.g. username or +9779800000000",
+        hint: "Creates direct https://t.me/ username link.",
+        icon: "fa-brands fa-telegram",
+        bg: "bg-sky-500",
+        format: (val) => val.startsWith("http") ? val : `https://t.me/${val.replace('@', '')}`
+      },
+      facebook: {
+        title: "Follow on Facebook",
+        placeholder: "e.g. https://facebook.com/yourresort",
+        hint: "Full URL to your official Facebook page.",
+        icon: "fa-brands fa-facebook-f",
+        bg: "bg-blue-600",
+        format: (val) => val.startsWith("http") ? val : `https://facebook.com/${val}`
+      },
+      youtube: {
+        title: "Watch on YouTube",
+        placeholder: "e.g. https://youtube.com/@yourresort",
+        hint: "Full link to your YouTube channel or video.",
+        icon: "fa-brands fa-youtube",
+        bg: "bg-red-600",
+        format: (val) => val.startsWith("http") ? val : `https://youtube.com/@${val.replace('@', '')}`
+      },
+      tiktok: {
+        title: "Follow on TikTok",
+        placeholder: "e.g. @yourresort",
+        hint: "TikTok handle or profile URL.",
+        icon: "fa-brands fa-tiktok",
+        bg: "bg-black",
+        format: (val) => val.startsWith("http") ? val : `https://tiktok.com/@${val.replace('@', '')}`
+      },
+      email: {
+        title: "Send Us Email",
+        placeholder: "e.g. info@gardenresort.com",
+        hint: "Creates a direct email link (mailto:).",
+        icon: "fa-solid fa-envelope",
+        bg: "bg-amber-600",
+        format: (val) => val.startsWith("mailto:") ? val : `mailto:${val}`
+      },
+      custom: {
+        title: "Visit Website",
+        placeholder: "e.g. https://example.com",
+        hint: "Any custom web address or link.",
+        icon: "fa-solid fa-globe",
+        bg: "bg-slate-700",
+        format: (val) => val
+      }
+    };
+
+    function getApiUrl() {
+      let saved = localStorage.getItem("resort_api_url");
+      if (!saved || saved.includes("127.0.0.1") || saved.includes("localhost") || saved.startsWith("file:")) {
+        saved = DEFAULT_WORKER;
+        localStorage.setItem("resort_api_url", saved);
+      }
+      return saved.replace(/\/+$/, "");
+    }
+
+    function changeApiUrl() {
+      const current = getApiUrl();
+      const updated = prompt("Enter your Cloudflare Worker API URL:", current);
+      if (updated && updated.trim()) {
+        localStorage.setItem("resort_api_url", updated.trim().replace(/\/+$/, ""));
+        initDashboard();
+        refreshData();
+      }
+    }
+
+    let adminToken = localStorage.getItem("resort_admin_token") || null;
+    let currentData = { content: {}, amenities: [], attractions: [], media: [], contact_links: [] };
+
+    async function fetchAPI(endpoint, method = "GET", body = null, isFormData = false) {
+      const headers = {};
+      if (adminToken) {
+        const cleanToken = adminToken.replace(/^Bearer\s+/i, "").trim();
+        headers["Authorization"] = `Bearer ${cleanToken}`;
+      }
+
+      const options = { method, headers };
+      if (body) {
+        if (isFormData) {
+          options.body = body;
+        } else {
+          headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(body);
+        }
+      }
+
+      const fullUrl = `${getApiUrl()}${endpoint}`;
+      const res = await fetch(fullUrl, options);
+
+      if (res.status === 401) {
+        alert("Session expired or unauthorized credentials. Logging out.");
+        handleLogout();
+        throw new Error("Unauthorized");
+      }
+
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error(`Server returned non-JSON response (${res.status}). Check Worker URL: ${getApiUrl()}`);
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || data.message || `Server error (${res.status})`);
+      }
+      return data;
+    }
+
+    async function uploadSingleFile(fileInput, caption = "Uploaded Image") {
+      if (!fileInput.files[0]) return null;
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      fd.append("caption", caption);
+      fd.append("is_hero", "false");
+      const res = await fetchAPI("/api/admin/media/upload", "POST", fd, true);
+      return res.url;
+    }
+
+    function previewLogoFile(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById("logo-preview-img").src = e.target.result;
+          document.getElementById("logo-preview-img").classList.remove("hidden");
+          document.getElementById("logo-placeholder-icon").classList.add("hidden");
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function previewAttractionImage(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById("attraction-img-preview").src = e.target.result;
+          document.getElementById("attraction-img-preview").classList.remove("hidden");
+          document.getElementById("attraction-img-placeholder").classList.add("hidden");
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    // THEME SELECTION HELPERS
+    function applyThemePreset(presetKey) {
+      const primaryInput = document.getElementById("theme_primary_color");
+      const codeInput = document.getElementById("theme_color_code");
+      
+      let hex = "#059669";
+      if (presetKey === "ocean") hex = "#0891b2";
+      if (presetKey === "sunset") hex = "#d97706";
+
+      primaryInput.value = hex;
+      codeInput.value = hex;
+    }
+
+    document.getElementById("theme_primary_color")?.addEventListener("input", (e) => {
+      document.getElementById("theme_color_code").value = e.target.value;
+    });
+
+    // CONTACT PLATFORM CHANGE HANDLER
+    function handlePlatformChange(platformKey) {
+      const config = PLATFORM_PRESETS[platformKey] || PLATFORM_PRESETS.custom;
+      
+      document.getElementById("contact-title").value = config.title;
+      document.getElementById("contact-url-input").placeholder = config.placeholder;
+      document.getElementById("contact-url-hint").innerText = config.hint;
+      document.getElementById("contact-icon").value = config.icon;
+      document.getElementById("contact-bg").value = config.bg;
+
+      updateLiveButtonPreview();
+    }
+
+    function updateLiveButtonPreview() {
+      const title = document.getElementById("contact-title").value || "Action Button";
+      const icon = document.getElementById("contact-icon").value || "fa-solid fa-link";
+      const bg = document.getElementById("contact-bg").value || "bg-emerald-600";
+
+      const btn = document.getElementById("contact-preview-btn");
+      btn.className = `flex items-center justify-between p-3 rounded-xl text-white ${bg} shadow-sm transition`;
+      document.getElementById("preview-title").innerText = title;
+      document.getElementById("preview-icon").className = `${icon} text-xl`;
+    }
+
+    document.getElementById("contact-title")?.addEventListener("input", updateLiveButtonPreview);
+    document.getElementById("contact-icon")?.addEventListener("input", updateLiveButtonPreview);
+    document.getElementById("contact-bg")?.addEventListener("input", updateLiveButtonPreview);
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const apiUrlInput = document.getElementById("api-url-input").value.trim().replace(/\/+$/, "");
+      const u = document.getElementById("admin-username").value.trim();
+      const p = document.getElementById("admin-password").value.trim();
+
+      localStorage.setItem("resort_api_url", apiUrlInput);
+
+      try {
+        const res = await fetch(`${apiUrlInput}/api/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: u, password: p })
+        });
+
+        const contentType = res.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error("Target endpoint is not returning JSON. Verify Worker URL.");
+        }
+
+        const data = await res.json();
+
+        if (res.ok && data.token) {
+          adminToken = data.token;
+          localStorage.setItem("resort_admin_token", adminToken);
+          initDashboard();
+        } else {
+          alert(data.error || "Invalid username or password.");
+        }
+      } catch (err) {
+        alert("Login Error: " + err.message);
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem("resort_admin_token");
+      adminToken = null;
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("login-modal").classList.remove("hidden");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.querySelectorAll(".tab-btn").forEach(el => {
+        el.classList.remove("border-emerald-600", "text-emerald-600");
+        el.classList.add("border-transparent", "text-gray-500");
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("border-transparent", "text-gray-500");
+        activeBtn.classList.add("border-emerald-600", "text-emerald-600");
+      }
+    }
+
+    async function refreshData() {
+      try {
+        const apiUrl = getApiUrl();
+        const res = await fetch(`${apiUrl}/api/public/data`);
+        
+        if (!res.ok) throw new Error(`HTTP ${res.status}: Cannot reach ${apiUrl}`);
+        
+        const contentType = res.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error(`Expected JSON from ${apiUrl}`);
+        }
+
+        const publicData = await res.json();
+        currentData = publicData;
+
+        // Populate Logo & Theme
+        const c = publicData.content || {};
+        if (c.site_logo) {
+          const fullLogoUrl = c.site_logo.startsWith("/") ? apiUrl + c.site_logo : c.site_logo;
+          document.getElementById("logo-preview-img").src = fullLogoUrl;
+          document.getElementById("logo-preview-img").classList.remove("hidden");
+          document.getElementById("logo-placeholder-icon").classList.add("hidden");
+          
+          document.getElementById("nav-logo-box").innerHTML = `<img src="${fullLogoUrl}" class="w-full h-full object-cover">`;
+          document.getElementById("login-logo-box").innerHTML = `<img src="${fullLogoUrl}" class="w-full h-full object-cover">`;
+        }
+
+        if (c.theme_primary_color) {
+          document.getElementById("theme_primary_color").value = c.theme_primary_color;
+          document.getElementById("theme_color_code").value = c.theme_primary_color;
+        }
+        if (c.theme_navbar_style) {
+          document.getElementById("theme_navbar_style").value = c.theme_navbar_style;
+        }
+
+        // Render Amenities
+        const amenitiesList = document.getElementById("amenities-list");
+        amenitiesList.innerHTML = (publicData.amenities || []).map(a => `
+          <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border">
+            <div class="flex items-center gap-3">
+              <i class="fa-solid ${a.icon || 'fa-check'} text-emerald-600 text-lg"></i>
+              <div>
+                <p class="font-bold text-sm text-gray-800">${a.name}</p>
+                <p class="text-xs text-gray-500">${a.category || 'GENERAL'} - ${a.description || ''}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleAmenity(${a.id}, ${a.is_active ? 0 : 1})" class="text-xs px-2.5 py-1 rounded font-semibold ${a.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'}">
+                ${a.is_active ? 'Active' : 'Disabled'}
+              </button>
+              <button onclick="deleteAmenity(${a.id})" class="text-red-500 hover:text-red-700 p-1">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `).join('') || '<p class="text-gray-500 text-sm">No amenities added.</p>';
+
+        // Render Attractions
+        const attractionsList = document.getElementById("attractions-list");
+        attractionsList.innerHTML = (publicData.attractions || []).map(at => {
+          const imgSrc = at.image_url ? (at.image_url.startsWith('/') ? apiUrl + at.image_url : at.image_url) : null;
+          return `
+            <div class="border rounded-lg p-3 bg-gray-50 flex gap-3 items-center justify-between">
+              <div class="flex items-center gap-3 overflow-hidden">
+                ${imgSrc 
+                  ? `<img src="${imgSrc}" class="w-14 h-14 object-cover rounded-lg shrink-0 border">`
+                  : `<div class="w-14 h-14 bg-gray-200 rounded-lg flex items-center justify-center shrink-0"><i class="fa-solid fa-image text-gray-400"></i></div>`
+                }
+                <div class="truncate">
+                  <p class="font-bold text-gray-800 text-sm truncate">${at.title}</p>
+                  <p class="text-[11px] text-emerald-600 mb-0.5">/${at.slug || ''}</p>
+                  <p class="text-xs text-gray-500 truncate">${at.short_teaser || ''}</p>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button onclick='editAttraction(${JSON.stringify(at)})' class="text-[11px] bg-blue-100 text-blue-700 px-2 py-1 rounded font-semibold">Edit</button>
+                <button onclick="deleteAttraction(${at.id})" class="text-[11px] bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('') || '<p class="text-gray-500 text-sm col-span-full">No attractions added.</p>';
+
+        // Render Media
+        const mediaList = document.getElementById("media-list");
+        mediaList.innerHTML = (publicData.media || []).map(m => `
+          <div class="relative group border rounded-lg overflow-hidden bg-gray-100 flex flex-col justify-between">
+            ${m.type === 'image' 
+              ? `<img src="${m.url.startsWith('/') ? getApiUrl() + m.url : m.url}" class="w-full h-28 object-cover">`
+              : `<div class="w-full h-28 bg-red-900 flex items-center justify-center text-white text-3xl"><i class="fa-brands fa-youtube"></i></div>`
+            }
+            <div class="p-2">
+              <p class="text-xs font-semibold text-gray-800 truncate">${m.caption || 'No caption'}</p>
+              ${m.is_hero ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">HERO</span>' : ''}
+            </div>
+            <button onclick="deleteMedia(${m.id})" class="absolute top-2 right-2 bg-red-600 text-white p-1.5 rounded-full hover:bg-red-700">
+              <i class="fa-solid fa-trash text-xs"></i>
+            </button>
+          </div>
+        `).join('') || '<p class="text-gray-500 text-sm col-span-full">No media items found.</p>';
+
+        // Render Contact Links
+        const contactsList = document.getElementById("contacts-list");
+        contactsList.innerHTML = (publicData.contact_links || []).map(cl => `
+          <div class="flex justify-between items-center p-4 rounded-xl text-white ${cl.bg_color || 'bg-emerald-600'} shadow-sm">
+            <div class="flex items-center gap-3 overflow-hidden">
+              <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center text-xl shrink-0">
+                <i class="${cl.icon || 'fa-solid fa-link'}"></i>
+              </div>
+              <div class="truncate">
+                <p class="font-bold text-sm leading-tight">${cl.title}</p>
+                <p class="text-xs text-white/80 truncate font-mono">${cl.url}</p>
+              </div>
+            </div>
+            <button onclick="deleteContactLink(${cl.id})" class="bg-black/20 hover:bg-black/40 text-white p-2 rounded-lg transition shrink-0 ml-2">
+              <i class="fa-solid fa-trash text-xs"></i>
+            </button>
+          </div>
+        `).join('') || '<p class="text-gray-500 text-sm col-span-full">No active contact links added yet.</p>';
+
+      } catch (err) {
+        console.error("Refresh failed:", err);
+      }
+    }
+
+    // SAVE BRANDING & THEME
+    async function saveBranding(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById("save-branding-btn");
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving Settings...`;
+
+      try {
+        let logoUrl = currentData.content?.site_logo || "";
+        const logoFileInput = document.getElementById("site_logo_file");
+
+        if (logoFileInput.files[0]) {
+          const uploadedUrl = await uploadSingleFile(logoFileInput, "Resort Logo");
+          if (uploadedUrl) logoUrl = uploadedUrl;
+        }
+
+        const selectedPreset = document.querySelector('input[name="theme_preset"]:checked')?.value || "emerald";
+
+        await fetchAPI("/api/admin/content", "POST", {
+          site_logo: logoUrl,
+          theme_preset: selectedPreset,
+          theme_primary_color: document.getElementById("theme_primary_color").value,
+          theme_navbar_style: document.getElementById("theme_navbar_style").value
+        });
+
+        alert("Logo & Homepage Theme successfully saved!");
+        document.getElementById("site_logo_file").value = "";
+        await refreshData();
+      } catch (err) {
+        alert("Error saving settings: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Save Logo & Theme Settings`;
+      }
+    }
+
+    // ADD CONTACT LINK WITH PLATFORM API FORMATTING
+    async function addContactLink(e) {
+      e.preventDefault();
+      const platformKey = document.getElementById("contact-platform").value;
+      const rawInput = document.getElementById("contact-url-input").value.trim();
+      const config = PLATFORM_PRESETS[platformKey] || PLATFORM_PRESETS.custom;
+
+      // Format direct URL using API standard
+      const formattedUrl = config.format(rawInput);
+
+      try {
+        await fetchAPI("/api/admin/contact-links", "POST", {
+          title: document.getElementById("contact-title").value,
+          url: formattedUrl,
+          icon: document.getElementById("contact-icon").value,
+          bg_color: document.getElementById("contact-bg").value,
+        });
+
+        document.getElementById("contact-url-input").value = "";
+        await refreshData();
+      } catch (err) { 
+        alert("Failed to add contact link: " + err.message); 
+      }
+    }
+
+    async function deleteContactLink(id) {
+      if (!confirm("Delete contact link?")) return;
+      try {
+        await fetchAPI(`/api/admin/contact-links/${id}`, "DELETE");
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    // ATTRACTIONS
+    async function saveAttraction(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById("save-attraction-btn");
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving...`;
+
+      try {
+        let imageUrl = document.getElementById("attraction-existing-image").value || "";
+        const fileInput = document.getElementById("attraction-image-file");
+
+        if (fileInput.files[0]) {
+          const uploadedUrl = await uploadSingleFile(fileInput, document.getElementById("attraction-title").value);
+          if (uploadedUrl) imageUrl = uploadedUrl;
+        }
+
+        await fetchAPI("/api/admin/attractions", "POST", {
+          id: document.getElementById("attraction-id").value || undefined,
+          title: document.getElementById("attraction-title").value,
+          slug: document.getElementById("attraction-slug").value,
+          short_teaser: document.getElementById("attraction-teaser").value,
+          image_url: imageUrl,
+          description: document.getElementById("attraction-description").value,
+        });
+
+        resetAttractionForm();
+        await refreshData();
+      } catch (err) {
+        alert("Error saving attraction: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerText = "Save Attraction";
+      }
+    }
+
+    function editAttraction(item) {
+      document.getElementById("attraction-id").value = item.id;
+      document.getElementById("attraction-title").value = item.title || "";
+      document.getElementById("attraction-slug").value = item.slug || "";
+      document.getElementById("attraction-teaser").value = item.short_teaser || "";
+      document.getElementById("attraction-existing-image").value = item.image_url || "";
+      document.getElementById("attraction-description").value = item.description || "";
+      document.getElementById("attraction-form-title").innerText = "Edit Attraction";
+
+      if (item.image_url) {
+        const fullImg = item.image_url.startsWith('/') ? getApiUrl() + item.image_url : item.image_url;
+        document.getElementById("attraction-img-preview").src = fullImg;
+        document.getElementById("attraction-img-preview").classList.remove("hidden");
+        document.getElementById("attraction-img-placeholder").classList.add("hidden");
+      } else {
+        document.getElementById("attraction-img-preview").classList.add("hidden");
+        document.getElementById("attraction-img-placeholder").classList.remove("hidden");
+      }
+    }
+
+    function resetAttractionForm() {
+      document.getElementById("attraction-id").value = "";
+      document.getElementById("attraction-existing-image").value = "";
+      document.getElementById("attraction-title").value = "";
+      document.getElementById("attraction-slug").value = "";
+      document.getElementById("attraction-teaser").value = "";
+      document.getElementById("attraction-image-file").value = "";
+      document.getElementById("attraction-description").value = "";
+      document.getElementById("attraction-img-preview").classList.add("hidden");
+      document.getElementById("attraction-img-placeholder").classList.remove("hidden");
+      document.getElementById("attraction-form-title").innerText = "Add Attraction";
+    }
+
+    async function deleteAttraction(id) {
+      if (!confirm("Delete attraction?")) return;
+      try {
+        await fetchAPI(`/api/admin/attractions/${id}`, "DELETE");
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    // MEDIA
+    async function uploadMediaImage(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById("media-file");
+      if (!fileInput.files[0]) return;
+
+      const btn = document.getElementById("upload-media-btn");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading to R2...`;
+
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      fd.append("caption", document.getElementById("media-caption").value);
+      fd.append("is_hero", document.getElementById("media-hero").checked ? "true" : "false");
+
+      try {
+        await fetchAPI("/api/admin/media/upload", "POST", fd, true);
+        fileInput.value = "";
+        document.getElementById("media-caption").value = "";
+        document.getElementById("media-hero").checked = false;
+        await refreshData();
+      } catch (err) { 
+        alert(err.message); 
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Upload Image to Cloudflare R2";
+      }
+    }
+
+    async function addYouTubeVideo(e) {
+      e.preventDefault();
+      try {
+        await fetchAPI("/api/admin/media/video", "POST", {
+          url: document.getElementById("video-url").value,
+          caption: document.getElementById("video-caption").value,
+          is_hero: document.getElementById("video-hero").checked,
+        });
+        document.getElementById("video-url").value = "";
+        document.getElementById("video-caption").value = "";
+        document.getElementById("video-hero").checked = false;
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function deleteMedia(id) {
+      if (!confirm("Delete media file?")) return;
+      try {
+        await fetchAPI(`/api/admin/media/${id}`, "DELETE");
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    // AMENITIES
+    async function addAmenity(e) {
+      e.preventDefault();
+      try {
+        await fetchAPI("/api/admin/amenities", "POST", {
+          name: document.getElementById("amenity-name").value,
+          category: document.getElementById("amenity-category").value,
+          icon: document.getElementById("amenity-icon").value,
+          description: document.getElementById("amenity-description").value,
+        });
+        document.getElementById("amenity-name").value = "";
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function toggleAmenity(id, is_active) {
+      try {
+        await fetchAPI("/api/admin/amenities/toggle", "POST", { id, is_active });
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function deleteAmenity(id) {
+      if (!confirm("Delete amenity?")) return;
+      try {
+        await fetchAPI(`/api/admin/amenities/${id}`, "DELETE");
+        await refreshData();
+      } catch (err) { alert(err.message); }
+    }
+
+    function initDashboard() {
+      const activeUrl = getApiUrl();
+      document.getElementById("api-url-input").value = activeUrl;
+      document.getElementById("active-api-display").innerText = `API: ${activeUrl}`;
+
+      // Initialize default platform selection state
+      handlePlatformChange("whatsapp");
+
+      if (adminToken) {
+        document.getElementById("login-modal").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+        refreshData();
+      } else {
+        document.getElementById("login-modal").classList.remove("hidden");
+        document.getElementById("dashboard").classList.add("hidden");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", initDashboard);
+  </script>
+</body>
+</html>
